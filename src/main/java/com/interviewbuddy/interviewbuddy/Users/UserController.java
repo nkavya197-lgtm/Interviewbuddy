@@ -40,7 +40,6 @@ public class UserController {
     public String GenerateQuestion(@RequestBody Questions question_type)
     {
         String api_key = System.getenv("GEMINI_API_KEY");
-        System.out.println("API KEY: "+api_key);
         Iterable<Questions> questions= questionrepository.findAll();
         String prompt = "Imagine you are an Interviewer,and are supposed to take interview on"+question_type.question+".Generate a question as part of this interview,and send it back as a response.Just send me the question withou any additional explanation.JUST THE QUESTION,and does not exceed 200 characters.Ensure that this question is unique and is not part of the following questions listed below:";
         for(Questions q:questions)
