@@ -5,6 +5,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.google.genai.Client;
 import com.google.genai.types.GenerateContentResponse;
@@ -12,6 +14,13 @@ import com.interviewbuddy.interviewbuddy.Questions.QuestionRepository;
 import com.interviewbuddy.interviewbuddy.Questions.Questions;
 @RestController
 public class UserController {
+    private String geminiApiKey() {
+        String key = geminiApiKey();
+        if (key == null || key.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "GEMINI_API_KEY is not configured on the server");
+        }
+        return key;
+    }
     @Autowired
     public UserRepository userrepository;
     @Autowired
@@ -39,7 +48,7 @@ public class UserController {
     @PostMapping("/GenerateQuestion")
     public String GenerateQuestion(@RequestBody Questions question_type)
     {
-        String api_key = System.getenv("GEMINI_API_KEY");
+        String api_key = geminiApiKey();
         Iterable<Questions> questions= questionrepository.findAll();
         String prompt = "Imagine you are an Interviewer,and are supposed to take interview on"+question_type.question+".Generate a question as part of this interview,and send it back as a response.Just send me the question withou any additional explanation.JUST THE QUESTION,and does not exceed 200 characters.Ensure that this question is unique and is not part of the following questions listed below:";
         for(Questions q:questions)
@@ -61,7 +70,7 @@ public class UserController {
     @PostMapping("/ValidateAnswer")
     public String ValidateAnswer(@RequestBody Response Response)
     {
-        String key = System.getenv("GEMINI_API_KEY");
+        String key = geminiApiKey();
         Client client = Client.builder().apiKey(key).build();
         String prompt = "Imagine you are an Interviewer,and are supposed to validate the response provided by the user for a given question.Here is the question:"+Response.question+"and the answer provided:"+Response.answer+".Give your feedback on this answer provided by the user,and tell them whether the answer is right or wrong,and why it is right/wrong. Just provide the response as right/wrong,and the explanation behind this validation.DONT PROVIDE ANY ADDITIONAL INFORMATION.Your response should be as follows: Line 1:True/False,Line 2:Explanation";
         GenerateContentResponse response =
@@ -93,7 +102,7 @@ public class UserController {
     public String Feedback(@RequestParam String type)
     {
         String prompt="I'll give you a list of questions along with whether the user has provided correct feedback for those questions.But you only have to provide feedback to the questions which match this topic:"+type+".Here is the list:";
-        String key = System.getenv("GEMINI_API_KEY");
+        String key = geminiApiKey();
         Client client = Client.builder().apiKey(key).build();
         Iterable<Questions> responses=questionrepository.findAll();
         for(Questions q:responses)
