@@ -9,6 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class InterviewbuddyApplication {
 
+	@GetMapping("/")
+	public String home() {
+		return "Interviewbuddy API is running. Try /helloworld";
+	}
+
 	@GetMapping("/helloworld")
 	public String HelloWorld(){
 		return "Hello world";
