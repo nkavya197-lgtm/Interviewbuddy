@@ -60,11 +60,15 @@ public class UserController {
     private String fallbackFeedback(String type) {
         int total = 0;
         int correct = 0;
-        for (Questions q : questionrepository.findAll()) {
-            total++;
-            if (q.response) {
-                correct++;
+        try {
+            for (Questions q : questionrepository.findAll()) {
+                total++;
+                if (q.response) {
+                    correct++;
+                }
             }
+        } catch (Exception ignored) {
+            // Demo feedback should still respond if storage is unavailable.
         }
         return "Demo mode feedback for " + type + ": you have attempted " + total + " question(s), with " + correct + " marked correct. Add GEMINI_API_KEY in Railway Variables for detailed AI feedback.";
     }
@@ -101,7 +105,11 @@ public class UserController {
             Questions generated_question = new Questions();
             generated_question.question = demoQuestion;
             generated_question.userid = question_type.userid;
-            questionrepository.save(generated_question);
+            try {
+                questionrepository.save(generated_question);
+            } catch (Exception ignored) {
+                // Demo mode should still return a question if storage is unavailable.
+            }
             return ResponseEntity.ok(demoQuestion);
         }
         Iterable<Questions> questions= questionrepository.findAll();
@@ -129,11 +137,15 @@ public class UserController {
         if (!hasGeminiKey()) {
             String demo = fallbackValidation(Response.question, Response.answer);
             boolean demoCorrect = demo.startsWith("True");
-            for (Questions q : questionrepository.findAll()) {
-                if (q.question != null && q.question.equals(Response.question) && q.userid == Response.userid) {
-                    q.response = demoCorrect;
-                    questionrepository.save(q);
+            try {
+                for (Questions q : questionrepository.findAll()) {
+                    if (q.question != null && q.question.equals(Response.question) && q.userid == Response.userid) {
+                        q.response = demoCorrect;
+                        questionrepository.save(q);
+                    }
                 }
+            } catch (Exception ignored) {
+                // Demo validation should still respond if storage is unavailable.
             }
             return ResponseEntity.ok(demo);
         }
