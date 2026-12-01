@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interviewbuddy</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f6f7fb; color: #172033; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 18px 48px; }
+    h1 { margin: 0 0 8px; font-size: 34px; }
+    .sub { color: #5b6478; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    section { background: white; border: 1px solid #dfe3ee; border-radius: 14px; padding: 18px; box-shadow: 0 8px 24px rgba(23,32,51,.06); }
+    h2 { margin: 0 0 12px; font-size: 19px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 6px; color: #39415a; }
+    input, textarea { width: 100%; box-sizing: border-box; border: 1px solid #ccd3e3; border-radius: 9px; padding: 10px 11px; font: inherit; }
+    textarea { min-height: 92px; resize: vertical; }
+    button { margin-top: 14px; border: 0; border-radius: 9px; padding: 10px 14px; background: #3157d5; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #eef2ff; color: #2447ad; }
+    .out { white-space: pre-wrap; background: #f3f5fb; border-radius: 10px; padding: 12px; margin-top: 14px; min-height: 44px; }
+    .wide { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Interviewbuddy</h1>
+  <div class="sub">Practice interview questions, validate answers, and get topic feedback.</div>
+  <div class="grid">
+    <section>
+      <h2>Account</h2>
+      <label>User ID</label><input id="uid" type="number" value="1" />
+      <label>Username</label><input id="username" autocomplete="username" />
+      <label>Password</label><input id="password" type="password" autocomplete="current-password" />
+      <button onclick="signup()">Sign up</button>
+      <button class="secondary" onclick="login()">Log in</button>
+      <div class="out" id="authOut">Not signed in yet.</div>
+    </section>
+    <section>
+      <h2>Generate question</h2>
+      <label>Topic</label><input id="topic" placeholder="Java, DBMS, Networking" />
+      <button onclick="generateQuestion()">Generate</button>
+      <div class="out" id="questionOut">Your generated question will appear here.</div>
+    </section>
+    <section class="wide">
+      <h2>Validate answer</h2>
+      <label>Question</label><textarea id="question"></textarea>
+      <label>Your answer</label><textarea id="answer"></textarea>
+      <button onclick="validateAnswer()">Validate</button>
+      <div class="out" id="validateOut">Validation result will appear here.</div>
+    </section>
+    <section class="wide">
+      <h2>Feedback</h2>
+      <label>Topic</label><input id="feedbackTopic" placeholder="Java" />
+      <button onclick="feedback()">Get feedback</button>
+      <div class="out" id="feedbackOut">Feedback will appear here.</div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function post(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: {'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || ('HTTP ' + res.status));
+  return text;
+}
+function user() { return { id: Number($('uid').value), username: $('username').value, password: $('password').value }; }
+async function signup(){ try { $('authOut').textContent = await post('/Signup', user()); } catch(e){ $('authOut').textContent = 'Error: ' + e.message; } }
+async function login(){ try { $('authOut').textContent = await post('/Login', user()); } catch(e){ $('authOut').textContent = 'Error: ' + e.message; } }
+async function generateQuestion(){ try { const q = await post('/GenerateQuestion', { question: $('topic').value, userid: Number($('uid').value) }); $('questionOut').textContent = q; $('question').value = q; } catch(e){ $('questionOut').textContent = 'Error: ' + e.message; } }
+async function validateAnswer(){ try { $('validateOut').textContent = await post('/ValidateAnswer', { question: $('question').value, answer: $('answer').value, userid: Number($('uid').value) }); } catch(e){ $('validateOut').textContent = 'Error: ' + e.message; } }
+async function feedback(){ try { $('feedbackOut').textContent = await post('/Feedback?type=' + encodeURIComponent($('feedbackTopic').value)); } catch(e){ $('feedbackOut').textContent = 'Error: ' + e.message; } }
+</script>
+</body>
+</html>
